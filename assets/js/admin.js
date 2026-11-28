@@ -56,7 +56,7 @@ function renderKpis(m) {
 }
 
 async function refreshDashboard() {
-  const data = await apiAdmin("/api/admin/overview");
+  const data = await apiAdmin("api/admin.php?action=overview");
   dashBody.classList.remove("hidden");
   renderKpis(data.metrics);
 
@@ -74,7 +74,7 @@ async function refreshDashboard() {
     btn.type = "button";
     btn.textContent = "Revoke Unused";
     btn.addEventListener("click", async () => {
-      await apiAdmin(`/api/admin/batches/${encodeURIComponent(b.id)}/revoke`, { method: "POST" });
+      await apiAdmin("api/admin.php?action=revoke", { method: "POST", body: JSON.stringify({ batch_id: b.id }) });
       await refreshDashboard();
     });
     actTd.appendChild(btn);
@@ -98,9 +98,9 @@ async function refreshDashboard() {
       okBtn.textContent = "Fulfill";
       okBtn.style.marginRight = "0.35rem";
       okBtn.addEventListener("click", async () => {
-        await apiAdmin(`/api/admin/redemptions/${encodeURIComponent(r.id)}`, {
-          method: "PATCH",
-          body: JSON.stringify({ status: "fulfilled" }),
+        await apiAdmin("api/admin.php?action=redemption", {
+          method: "POST",
+          body: JSON.stringify({ redemption_id: r.id, status: "fulfilled" }),
         });
         await refreshDashboard();
       });
@@ -109,9 +109,9 @@ async function refreshDashboard() {
       rejBtn.type = "button";
       rejBtn.textContent = "Reject";
       rejBtn.addEventListener("click", async () => {
-        await apiAdmin(`/api/admin/redemptions/${encodeURIComponent(r.id)}`, {
-          method: "PATCH",
-          body: JSON.stringify({ status: "rejected" }),
+        await apiAdmin("api/admin.php?action=redemption", {
+          method: "POST",
+          body: JSON.stringify({ redemption_id: r.id, status: "rejected" }),
         });
         await refreshDashboard();
       });
@@ -153,7 +153,7 @@ loginBtn.addEventListener("click", async () => {
 
 batchForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const data = await apiAdmin("/api/admin/batches", {
+  const data = await apiAdmin("api/admin.php?action=batch", {
     method: "POST",
     body: JSON.stringify({
       product_sku: document.getElementById("skuInput").value.trim(),
@@ -187,7 +187,7 @@ batchForm.addEventListener("submit", async (e) => {
 
 rewardForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  await apiAdmin("/api/admin/rewards", {
+  await apiAdmin("api/admin.php?action=reward", {
     method: "POST",
     body: JSON.stringify({
       title: document.getElementById("rwTitle").value.trim(),

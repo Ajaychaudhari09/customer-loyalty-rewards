@@ -118,7 +118,7 @@ async function loadSummary() {
     renderLedger(st.ledger);
     return;
   }
-  const res = await fetch(`/api/customer/summary?contact=${encodeURIComponent(contact)}`);
+  const res = await fetch(`api/customer.php?contact=${encodeURIComponent(contact)}`);
   if (!res.ok) return;
   const data = await res.json();
   balVal.textContent = data.points_balance;
@@ -142,7 +142,7 @@ async function handleRedeem(rewardId, cost, title) {
     await loadSummary();
     return showMsg(redeemMsg, `Redeemed "${title}" (demo mode).`, false);
   }
-  const res = await fetch("/api/redeem", {
+  const res = await fetch("api/redeem.php", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ contact, reward_id: rewardId }),
@@ -178,7 +178,7 @@ claimForm.addEventListener("submit", async (e) => {
       return;
     }
 
-    const res = await fetch("/api/claim", {
+    const res = await fetch("api/claim.php", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, contact, code }),
@@ -205,7 +205,7 @@ async function init() {
   custContact.value = localStorage.getItem("flr_contact") || "";
 
   try {
-    const res = await fetch("/api/rewards", { cache: "no-store" });
+    const res = await fetch("api/rewards.php", { cache: "no-store" });
     if (res.ok) {
       hasBackend = true;
       const data = await res.json();

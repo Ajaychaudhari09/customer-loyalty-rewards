@@ -1,57 +1,33 @@
-# Factory Box Loyalty Rewards System
+# BoxMint — Factory Box Loyalty Rewards System
 
-A secure, anti-fraud **Customer Loyalty Rewards System** for a factory selling physical products in boxes—built with **FastAPI**, **SQLite (WAL)**, **HMAC-SHA256**, and **Vanilla HTML/CSS/JS**.
+A secure, anti-fraud **Customer Loyalty Rewards System** built with **HTML5 / CSS3 / ES6 JavaScript + Three.js** on the frontend and **Core PHP 8+ (zero frameworks) + MySQL (InnoDB)** on the backend, with a standalone **GitHub Pages (`/docs`)** demo mode.
+
+- **GitHub Repository:** https://github.com/Ajaychaudhari09/customer-loyalty-rewards
+- **Live GitHub Pages Demo (Pure HTML/CSS/JS):** `https://ajaychaudhari09.github.io/customer-loyalty-rewards/`
 
 ---
 
 ## Features
-- **Proof of Purchase:** Single-use inside-the-box codes (`BOX-XXXX-XXXX`, 40-bit unambiguous Base32) stored only as `HMAC-SHA256` hashes.
-- **Anti-Fraud & Concurrency Protection:**
-  - Atomic `BEGIN IMMEDIATE` single-use code redemption (`409 Conflict` on duplicate/concurrent claims).
-  - Atomic balance deduction (`points_balance >= cost`) preventing negative-balance race conditions.
-  - Sliding-window rate limiting (`429`) + automatic `fraud_alerts` logging on repeated invalid attempts.
-  - Immutable append-only `point_ledger` audit trail.
-- **Factory Owner Console (`/admin`):**
-  - Protected by constant-time `X-Admin-Token` authentication.
-  - Generate box-code batches & download printable CSVs for the packaging line.
-  - Monitor redemption rates, fulfill/reject customer reward redemptions (with automatic point refunds on rejection), manage rewards, and revoke compromised batches.
+- **Proof of Purchase:** Single-use inside-the-box `BOX-XXXX-XXXX` codes (40-bit unambiguous Base32) stored only as `HMAC-SHA256` hashes in MySQL.
+- **Anti-Fraud & Concurrency:** MySQL `InnoDB` `SELECT ... FOR UPDATE` + atomic conditional `UPDATE` (`status = 'unused'` and `points_balance >= cost`), append-only `point_ledger`, and `fraud_alerts` logging.
+- **Owner Console (`admin.html`):** Protected by constant-time `hash_equals()` `X-Admin-Token` authentication, CSV batch export, batch revocation, and redemption fulfillment/refunds.
 
 ---
 
-## Setup & Run Locally
+## Setup & Run (Core PHP + MySQL)
 
 ```bash
-# 1. Create virtual environment & install dependencies
-python3 -m venv .venv
-source .venv/bin/activate   # On Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+# 1. Import MySQL schema
+mysql -u root -p < sql/schema.sql
 
 # 2. Configure environment variables
 cp .env.example .env
-# Edit CODE_HMAC_PEPPER and ADMIN_ACCESS_TOKEN in .env
+# Edit DB_PASS, CODE_HMAC_PEPPER, and ADMIN_ACCESS_TOKEN in .env
 
-# 3. Run the server
-uvicorn app.main:app --host 0.0.0.0 --port 8001
+# 3. Start PHP built-in server
+php -S 0.0.0.0:8001
 ```
 
 Open:
-- **Customer Claim & Rewards Portal:** `http://localhost:8001/`
-- **Factory Owner Console:** `http://localhost:8001/admin`
-- **API Docs:** `http://localhost:8001/docs`
-
----
-
-## Running Automated Tests
-
-```bash
-python -m pytest -v
-```
-
-Tests verify:
-1. Admin token authentication (`401` vs `200`)
-2. HMAC-SHA256 code storage (no plaintext codes in DB)
-3. Single-use claim & duplicate rejection (`409`)
-4. Concurrent double-claim race prevention (`ThreadPoolExecutor`)
-5. Concurrent double-redeem race prevention (no negative balance)
-6. Rate limiting (`429`) & `fraud_alerts` logging
-7. Batch revocation & rejected-redemption point refunds
+- **Customer Portal:** `http://localhost:8001/index.html`
+- **Owner Console:** `http://localhost:8001/admin.html`
