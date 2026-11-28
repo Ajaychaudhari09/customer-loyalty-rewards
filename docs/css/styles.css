@@ -38,11 +38,21 @@ body {
 }
 
 .wrap {
+  position: relative;
+  z-index: 1;
   max-width: 960px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+}
+
+.loyalty-3d {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.45;
 }
 
 .topbar {

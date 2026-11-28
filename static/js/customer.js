@@ -166,6 +166,7 @@ claimForm.addEventListener("submit", async (e) => {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || "Claim failed.");
+    if (window.Loyalty3D) window.Loyalty3D.pulseClaim();
     showMsg(claimMsg, `Verified! +${data.points_earned} pts from ${data.product_name}. Balance: ${data.points_balance} pts (${data.tier}).`, false);
     boxCode.value = "";
     await loadSummary();
