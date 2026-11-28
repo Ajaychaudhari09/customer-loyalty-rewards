@@ -14,11 +14,13 @@ CREATE TABLE IF NOT EXISTS code_batches (
 CREATE TABLE IF NOT EXISTS customers (
     id CHAR(36) PRIMARY KEY,
     contact_key VARCHAR(120) NOT NULL UNIQUE,
-    display_name VARCHAR(60) NOT NULL,
+    display_name VARCHAR(60) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NULL,
     points_balance INT NOT NULL DEFAULT 0,
     lifetime_points INT NOT NULL DEFAULT 0,
     created_at DATETIME(6) NOT NULL,
-    last_seen_at DATETIME(6) NOT NULL
+    last_seen_at DATETIME(6) NOT NULL,
+    INDEX idx_customers_name (display_name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS claim_codes (
@@ -76,14 +78,6 @@ CREATE TABLE IF NOT EXISTS fraud_alerts (
     created_at DATETIME(6) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT IGNORE INTO rewards (id, title, description, points_cost, is_active, created_at) VALUES
-('11111111-1111-4111-8111-111111111101', 'Free Bonus Product Box', 'Redeem for any standard factory product box shipped free.', 300, 1, NOW(6)),
-('11111111-1111-4111-8111-111111111102', '$10 Factory Store Voucher', 'Digital discount code valid on direct factory orders.', 500, 1, NOW(6)),
-('11111111-1111-4111-8111-111111111103', 'Limited Edition Merch Kit', 'Factory-branded insulated bottle and tote bag.', 1000, 1, NOW(6));
-
-ALTER TABLE customers
-    ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255) NULL;
-
 CREATE TABLE IF NOT EXISTS product_ratings (
     id CHAR(36) PRIMARY KEY,
     customer_id CHAR(36) NOT NULL,
@@ -94,3 +88,8 @@ CREATE TABLE IF NOT EXISTS product_ratings (
     UNIQUE KEY uniq_cust_sku_rating (customer_id, product_sku),
     CONSTRAINT fk_pr_cust FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO rewards (id, title, description, points_cost, is_active, created_at) VALUES
+('11111111-1111-4111-8111-111111111101', 'Free Bonus Product Box', 'Redeem for any standard factory product box shipped free.', 300, 1, NOW(6)),
+('11111111-1111-4111-8111-111111111102', '$10 Factory Store Voucher', 'Digital discount code valid on direct factory orders.', 500, 1, NOW(6)),
+('11111111-1111-4111-8111-111111111103', 'Limited Edition Merch Kit', 'Factory-branded insulated bottle and tote bag.', 1000, 1, NOW(6));

@@ -10,6 +10,28 @@ header('Cache-Control: no-store');
 
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 
+function initSession(): void {
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start([
+            'cookie_httponly' => true,
+            'cookie_samesite' => 'Lax',
+            'cookie_secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
+        ]);
+    }
+}
+
+function currentCustomer(PDO $pdo): ?array {
+    initSession();
+    $cid = $_SESSION['boxmint_customer_id'] ?? '';
+    if ($cid === '') {
+        return null;
+    }
+    $stmt = $pdo->prepare('SELECT id, contact_key, display_name, points_balance, lifetime_points, created_at, last_seen_at FROM customers WHERE id = ? LIMIT 1');
+    $stmt->execute([$cid]);
+    $row = $stmt->fetch();
+    return $row ?: null;
+}
+
 function jsonResponse(array $data, int $status = 200): never {
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');

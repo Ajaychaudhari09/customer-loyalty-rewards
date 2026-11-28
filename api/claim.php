@@ -6,17 +6,14 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     jsonError('Method not allowed.', 405);
 }
 
-$data = json_decode(file_get_contents('php://input') ?: '{}', true) ?: [];
-$name = trim((string)($data['name'] ?? ''));
-$contact = strtolower(preg_replace('/\s+/', '', (string)($data['contact'] ?? '')) ?? '');
-$rawCode = (string)($data['code'] ?? '');
+$pdo = getDb();
+$cust = currentCustomer($pdo);
+if (!$cust) {
+    jsonError('Please sign in or sign up before claiming a box code.', 401);
+}
 
-if (mb_strlen($name) < 1 || mb_strlen($name) > 60) {
-    jsonError('Name must be between 1 and 60 characters.');
-}
-if (strlen($contact) < 4 || strlen($contact) > 120) {
-    jsonError('Please enter a valid email or phone number.');
-}
+$data = json_decode(file_get_contents('php://input') ?: '{}', true) ?: [];
+$rawCode = (string)($data['code'] ?? '');
 
 try {
     [$canonical] = normalizeClaimCode($rawCode);
@@ -24,7 +21,6 @@ try {
     jsonError($e->getMessage());
 }
 
-$pdo = getDb();
 $digest = hashBoxCode($canonical);
 $ipHash = hashIp($_SERVER['REMOTE_ADDR'] ?? 'unknown');
 $now = utcNow();
@@ -43,7 +39,7 @@ try {
     if (!$codeRow) {
         $pdo->rollBack();
         $pdo->prepare('INSERT INTO fraud_alerts (id, ip_hash, contact_key, reason, attempt_count, created_at) VALUES (?, ?, ?, ?, 1, ?)')
-            ->execute([uuid4(), $ipHash, $contact, 'Unknown box code attempt', $now]);
+            ->execute([uuid4(), $ipHash, $cust['contact_key'], 'Unknown box code attempt', $now]);
         jsonError('Invalid box claim code.', 404);
     }
     if ($codeRow['status'] === 'revoked') {
@@ -53,37 +49,26 @@ try {
     if ($codeRow['status'] !== 'unused') {
         $pdo->rollBack();
         $pdo->prepare('INSERT INTO fraud_alerts (id, ip_hash, contact_key, reason, attempt_count, created_at) VALUES (?, ?, ?, ?, 1, ?)')
-            ->execute([uuid4(), $ipHash, $contact, 'Duplicate box code reuse attempt', $now]);
+            ->execute([uuid4(), $ipHash, $cust['contact_key'], 'Duplicate box code reuse attempt', $now]);
         jsonError('This box code has already been redeemed.', 409);
     }
 
-    $custStmt = $pdo->prepare('SELECT id FROM customers WHERE contact_key = ? LIMIT 1 FOR UPDATE');
-    $custStmt->execute([$contact]);
-    $cust = $custStmt->fetch();
-    if ($cust) {
-        $custId = $cust['id'];
-    } else {
-        $custId = uuid4();
-        $pdo->prepare('INSERT INTO customers (id, contact_key, display_name, points_balance, lifetime_points, created_at, last_seen_at) VALUES (?, ?, ?, 0, 0, ?, ?)')
-            ->execute([$custId, $contact, $name, $now, $now]);
-    }
-
     $upd = $pdo->prepare('UPDATE claim_codes SET status = "redeemed", redeemed_by = ?, redeemed_at = ? WHERE id = ? AND status = "unused"');
-    $upd->execute([$custId, $now, $codeRow['id']]);
+    $upd->execute([$cust['id'], $now, $codeRow['id']]);
     if ($upd->rowCount() !== 1) {
         $pdo->rollBack();
         jsonError('This box code has already been redeemed.', 409);
     }
 
     $pts = (int)$codeRow['points_value'];
-    $pdo->prepare('UPDATE customers SET display_name = ?, points_balance = points_balance + ?, lifetime_points = lifetime_points + ?, last_seen_at = ? WHERE id = ?')
-        ->execute([$name, $pts, $pts, $now, $custId]);
+    $pdo->prepare('UPDATE customers SET points_balance = points_balance + ?, lifetime_points = lifetime_points + ?, last_seen_at = ? WHERE id = ?')
+        ->execute([$pts, $pts, $now, $cust['id']]);
 
     $pdo->prepare('INSERT INTO point_ledger (id, customer_id, delta, reason, reference_id, note, created_at) VALUES (?, ?, ?, "claim", ?, ?, ?)')
-        ->execute([uuid4(), $custId, $pts, $codeRow['id'], 'Box claim: ' . $codeRow['product_name'], $now]);
+        ->execute([uuid4(), $cust['id'], $pts, $codeRow['id'], 'Box claim: ' . $codeRow['product_name'], $now]);
 
     $balStmt = $pdo->prepare('SELECT points_balance, lifetime_points FROM customers WHERE id = ?');
-    $balStmt->execute([$custId]);
+    $balStmt->execute([$cust['id']]);
     $updated = $balStmt->fetch();
     $pdo->commit();
 } catch (Throwable $e) {

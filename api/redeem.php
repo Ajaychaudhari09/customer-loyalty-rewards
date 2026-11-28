@@ -6,22 +6,21 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     jsonError('Method not allowed.', 405);
 }
 
-$data = json_decode(file_get_contents('php://input') ?: '{}', true) ?: [];
-$contact = strtolower(preg_replace('/\s+/', '', (string)($data['contact'] ?? '')) ?? '');
-$rewardId = (string)($data['reward_id'] ?? '');
-
 $pdo = getDb();
+$cust = currentCustomer($pdo);
+if (!$cust) {
+    jsonError('Please sign in or sign up before redeeming a reward.', 401);
+}
+
+$data = json_decode(file_get_contents('php://input') ?: '{}', true) ?: [];
+$rewardId = (string)($data['reward_id'] ?? '');
 $now = utcNow();
 
 try {
     $pdo->beginTransaction();
-    $custStmt = $pdo->prepare('SELECT id FROM customers WHERE contact_key = ? LIMIT 1 FOR UPDATE');
-    $custStmt->execute([$contact]);
-    $cust = $custStmt->fetch();
-    if (!$cust) {
-        $pdo->rollBack();
-        jsonError('Customer account not found. Claim a box code first.', 404);
-    }
+    $lockCust = $pdo->prepare('SELECT id FROM customers WHERE id = ? LIMIT 1 FOR UPDATE');
+    $lockCust->execute([$cust['id']]);
+    $lockCust->fetch();
 
     $rwStmt = $pdo->prepare('SELECT id, title, points_cost, is_active FROM rewards WHERE id = ? LIMIT 1');
     $rwStmt->execute([$rewardId]);
@@ -45,7 +44,9 @@ try {
     $pdo->prepare('INSERT INTO point_ledger (id, customer_id, delta, reason, reference_id, note, created_at) VALUES (?, ?, ?, "redeem", ?, ?, ?)')
         ->execute([uuid4(), $cust['id'], -$cost, $redId, 'Redeemed: ' . $rw['title'], $now]);
 
-    $bal = (int)$pdo->query("SELECT points_balance FROM customers WHERE id = " . $pdo->quote($cust['id']))->fetchColumn();
+    $balStmt = $pdo->prepare('SELECT points_balance FROM customers WHERE id = ?');
+    $balStmt->execute([$cust['id']]);
+    $bal = (int)$balStmt->fetchColumn();
     $pdo->commit();
 } catch (Throwable $e) {
     if ($pdo->inTransaction()) {

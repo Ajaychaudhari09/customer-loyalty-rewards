@@ -6,22 +6,19 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     jsonError('Method not allowed.', 405);
 }
 
+$pdo = getDb();
+$cust = currentCustomer($pdo);
+if (!$cust) {
+    jsonError('Please sign in or sign up before rating a product.', 401);
+}
+
 $data = json_decode(file_get_contents('php://input') ?: '{}', true) ?: [];
-$contact = strtolower(preg_replace('/\s+/', '', (string)($data['contact'] ?? '')) ?? '');
 $sku = trim((string)($data['product_sku'] ?? 'WIDGET-100'));
 $stars = (int)($data['stars'] ?? 0);
 $review = trim((string)($data['review'] ?? ''));
 
-if (strlen($contact) < 4 || $stars < 1 || $stars > 5) {
-    jsonError('Valid contact and 1–5 star rating required.');
-}
-
-$pdo = getDb();
-$stmt = $pdo->prepare('SELECT id FROM customers WHERE contact_key = ? LIMIT 1');
-$stmt->execute([$contact]);
-$cust = $stmt->fetch();
-if (!$cust) {
-    jsonError('Claim a box code or sign up first to rate a product.', 404);
+if ($stars < 1 || $stars > 5) {
+    jsonError('1–5 star rating required.');
 }
 
 $pdo->prepare(
