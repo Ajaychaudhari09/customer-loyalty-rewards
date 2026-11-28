@@ -1,217 +1,122 @@
-const adminTokenInput = document.getElementById("adminToken");
-const loginBtn = document.getElementById("loginBtn");
-const authMsg = document.getElementById("authMsg");
-const dashBody = document.getElementById("dashBody");
-const kpiGrid = document.getElementById("kpiGrid");
-const batchForm = document.getElementById("batchForm");
-const batchResult = document.getElementById("batchResult");
-const rewardForm = document.getElementById("rewardForm");
-const rwMsg = document.getElementById("rwMsg");
-const batchRows = document.getElementById("batchRows");
-const redemptionRows = document.getElementById("redemptionRows");
-const fraudRows = document.getElementById("fraudRows");
-const custLink = document.getElementById("custLink");
+/* Pure HTML/CSS/JS Owner Console Demo (localStorage for GitHub Pages) */
+(function () {
+  "use strict";
 
-function getToken() {
-  return adminTokenInput.value.trim();
-}
+  const adminTokenInput = document.getElementById("adminToken");
+  const loginBtn = document.getElementById("loginBtn");
+  const authMsg = document.getElementById("authMsg");
+  const dashBody = document.getElementById("dashBody");
+  const kpiGrid = document.getElementById("kpiGrid");
+  const batchForm = document.getElementById("batchForm");
+  const batchResult = document.getElementById("batchResult");
+  const batchRows = document.getElementById("batchRows");
+  const redemptionRows = document.getElementById("redemptionRows");
+  const fraudRows = document.getElementById("fraudRows");
 
-async function apiAdmin(path, options = {}) {
-  const res = await fetch(path, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      "X-Admin-Token": getToken(),
-      ...(options.headers || {}),
-    },
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.detail || "Admin request failed.");
-  return data;
-}
+  function getStore() {
+    try {
+      const s = JSON.parse(localStorage.getItem("bm_demo_store") || "null");
+      if (s && s.users && s.codes) return s;
+    } catch {}
+    const init = {
+      users: [],
+      codes: {
+        "BOX-DEMO-2026": { product: "WIDGET-100 · Precision Box", points: 250, used: false },
+        "BOX-MINT-7788": { product: "PACK-250 · Industrial Kit", points: 500, used: false },
+        "BOX-GOLD-9900": { product: "PRO-500 · Flagship Crate", points: 1000, used: false },
+      },
+      batches: [],
+    };
+    localStorage.setItem("bm_demo_store", JSON.stringify(init));
+    return init;
+  }
 
-function renderKpis(m) {
-  kpiGrid.textContent = "";
-  const items = [
-    ["Boxes Issued", m.total_codes],
-    ["Codes Redeemed", m.redeemed_codes],
-    ["Redemption Rate", `${m.redemption_rate_pct}%`],
-    ["Active Customers", m.total_customers],
-    ["Pending Rewards", m.pending_redemptions],
-    ["Fraud Alerts", m.fraud_alert_count],
-  ];
-  items.forEach(([label, val]) => {
-    const box = document.createElement("div");
-    box.className = "kpi";
-    const l = document.createElement("div");
-    l.className = "kpi-label";
-    l.textContent = label;
-    const v = document.createElement("div");
-    v.className = "kpi-val";
-    v.textContent = val;
-    box.appendChild(l);
-    box.appendChild(v);
-    kpiGrid.appendChild(box);
-  });
-}
+  function saveStore(s) {
+    localStorage.setItem("bm_demo_store", JSON.stringify(s));
+  }
 
-async function refreshDashboard() {
-  const data = await apiAdmin("api/admin.php?action=overview");
-  dashBody.classList.remove("hidden");
-  renderKpis(data.metrics);
+  function renderDashboard() {
+    const store = getStore();
+    const codeEntries = Object.entries(store.codes || {});
+    const totalCodes = codeEntries.length;
+    const redeemed = codeEntries.filter(([, v]) => v.used).length;
+    const rate = totalCodes ? ((redeemed / totalCodes) * 100).toFixed(1) : "0.0";
 
-  batchRows.textContent = "";
-  data.batches.forEach((b) => {
-    const tr = document.createElement("tr");
-    [b.product_sku, b.product_name, b.points_value, `${b.redeemed_count || 0} / ${b.quantity}`, b.revoked_count || 0].forEach((val) => {
-      const td = document.createElement("td");
-      td.textContent = val;
-      tr.appendChild(td);
-    });
-    const actTd = document.createElement("td");
-    const btn = document.createElement("button");
-    btn.className = "btn btn-outline";
-    btn.type = "button";
-    btn.textContent = "Revoke Unused";
-    btn.addEventListener("click", async () => {
-      await apiAdmin("api/admin.php?action=revoke", { method: "POST", body: JSON.stringify({ batch_id: b.id }) });
-      await refreshDashboard();
-    });
-    actTd.appendChild(btn);
-    tr.appendChild(actTd);
-    batchRows.appendChild(tr);
-  });
-
-  redemptionRows.textContent = "";
-  data.redemptions.forEach((r) => {
-    const tr = document.createElement("tr");
-    [`${r.display_name} (${r.contact_key})`, r.reward_title, r.points_spent, r.status].forEach((val) => {
-      const td = document.createElement("td");
-      td.textContent = val;
-      tr.appendChild(td);
-    });
-    const actTd = document.createElement("td");
-    if (r.status === "pending") {
-      const okBtn = document.createElement("button");
-      okBtn.className = "btn";
-      okBtn.type = "button";
-      okBtn.textContent = "Fulfill";
-      okBtn.style.marginRight = "0.35rem";
-      okBtn.addEventListener("click", async () => {
-        await apiAdmin("api/admin.php?action=redemption", {
-          method: "POST",
-          body: JSON.stringify({ redemption_id: r.id, status: "fulfilled" }),
-        });
-        await refreshDashboard();
-      });
-      const rejBtn = document.createElement("button");
-      rejBtn.className = "btn btn-danger";
-      rejBtn.type = "button";
-      rejBtn.textContent = "Reject";
-      rejBtn.addEventListener("click", async () => {
-        await apiAdmin("api/admin.php?action=redemption", {
-          method: "POST",
-          body: JSON.stringify({ redemption_id: r.id, status: "rejected" }),
-        });
-        await refreshDashboard();
-      });
-      actTd.appendChild(okBtn);
-      actTd.appendChild(rejBtn);
-    } else {
-      actTd.textContent = "—";
+    if (kpiGrid) {
+      kpiGrid.innerHTML = [
+        ["Boxes Issued", totalCodes],
+        ["Codes Redeemed", redeemed],
+        ["Redemption Rate", `${rate}%`],
+        ["Active Customers", store.users.length],
+      ]
+        .map(([k, v]) => `<div class="stat"><span>${k}</span><strong>${v}</strong></div>`)
+        .join("");
     }
-    tr.appendChild(actTd);
-    redemptionRows.appendChild(tr);
-  });
 
-  fraudRows.textContent = "";
-  data.fraud_alerts.forEach((f) => {
-    const tr = document.createElement("tr");
-    [f.ip_hash, f.contact_key || "—", f.reason, f.attempt_count, new Date(f.created_at).toLocaleString()].forEach((val) => {
-      const td = document.createElement("td");
-      td.textContent = val;
-      tr.appendChild(td);
+    if (batchRows) {
+      batchRows.innerHTML = codeEntries
+        .slice(0, 20)
+        .map(
+          ([code, info]) => `<tr>
+            <td><code>${code}</code></td>
+            <td>${info.product}</td>
+            <td>${info.points} pts</td>
+            <td>${info.used ? "Redeemed" : "Unused"}</td>
+          </tr>`
+        )
+        .join("");
+    }
+
+    if (redemptionRows) {
+      redemptionRows.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">Demo mode: customer redemptions are credited instantly in Customer Portal.</td></tr>';
+    }
+    if (fraudRows) {
+      fraudRows.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">No suspicious duplicate attempts recorded in this browser session.</td></tr>';
+    }
+  }
+
+  if (loginBtn) {
+    loginBtn.addEventListener("click", () => {
+      const tok = (adminTokenInput && adminTokenInput.value.trim()) || "factory-owner-dev-token";
+      if (!tok) return;
+      if (authMsg) {
+        authMsg.textContent = "Owner Console unlocked (GitHub Pages Pure-JS Demo Mode).";
+        authMsg.className = "msg ok";
+        authMsg.classList.remove("hidden");
+      }
+      if (dashBody) dashBody.classList.remove("hidden");
+      renderDashboard();
     });
-    fraudRows.appendChild(tr);
-  });
-}
-
-loginBtn.addEventListener("click", async () => {
-  authMsg.classList.add("hidden");
-  try {
-    await refreshDashboard();
-    sessionStorage.setItem("flr_admin_token", getToken());
-    authMsg.textContent = "Owner console unlocked.";
-    authMsg.className = "alert alert-ok";
-    authMsg.classList.remove("hidden");
-  } catch (err) {
-    authMsg.textContent = err.message;
-    authMsg.className = "alert alert-err";
-    authMsg.classList.remove("hidden");
   }
-});
 
-batchForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const data = await apiAdmin("api/admin.php?action=batch", {
-    method: "POST",
-    body: JSON.stringify({
-      product_sku: document.getElementById("skuInput").value.trim(),
-      product_name: document.getElementById("prodInput").value.trim(),
-      points_value: Number(document.getElementById("ptsInput").value),
-      quantity: Number(document.getElementById("qtyInput").value),
-    }),
-  });
-  batchResult.className = "alert alert-ok";
-  batchResult.textContent = "";
-  const hdr = document.createElement("div");
-  hdr.textContent = `Generated ${data.quantity} single-use codes for ${data.product_name}:`;
-  const list = document.createElement("pre");
-  list.className = "mono";
-  list.style.cssText = "margin-top:0.5rem;max-height:130px;overflow:auto;font-size:0.8rem;";
-  list.textContent = data.codes.join("\n");
-  const dl = document.createElement("a");
-  dl.className = "nav-btn";
-  dl.style.marginTop = "0.5rem";
-  dl.textContent = "Download CSV for Packaging Line";
-  const csv = "product_sku,product_name,points_value,claim_code\n" +
-    data.codes.map((c) => `${data.product_sku},${data.product_name},${data.points_value},${c}`).join("\n");
-  dl.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-  dl.download = `${data.product_sku}-codes.csv`;
-  batchResult.appendChild(hdr);
-  batchResult.appendChild(list);
-  batchResult.appendChild(dl);
-  batchResult.classList.remove("hidden");
-  await refreshDashboard();
-});
+  if (batchForm) {
+    batchForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const sku = (document.getElementById("sku")?.value || "WIDGET-100").trim();
+      const name = (document.getElementById("prodName")?.value || "Precision Box").trim();
+      const pts = Number(document.getElementById("pts")?.value || 100);
+      const qty = Math.min(20, Math.max(1, Number(document.getElementById("qty")?.value || 5)));
 
-rewardForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  await apiAdmin("api/admin.php?action=reward", {
-    method: "POST",
-    body: JSON.stringify({
-      title: document.getElementById("rwTitle").value.trim(),
-      description: document.getElementById("rwDesc").value.trim(),
-      points_cost: Number(document.getElementById("rwCost").value),
-    }),
-  });
-  rwMsg.textContent = "Reward added to catalog.";
-  rwMsg.className = "alert alert-ok";
-  rwMsg.classList.remove("hidden");
-  rewardForm.reset();
-  await refreshDashboard();
-});
-
-(async () => {
-  const saved = sessionStorage.getItem("flr_admin_token");
-  if (saved) {
-    adminTokenInput.value = saved;
-    try { await refreshDashboard(); } catch {}
-  }
-  try {
-    const h = await fetch("/api/health");
-    if (!h.ok && custLink) custLink.setAttribute("href", "index.html");
-  } catch {
-    if (custLink) custLink.setAttribute("href", "index.html");
+      const store = getStore();
+      const created = [];
+      const alpha = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+      for (let i = 0; i < qty; i++) {
+        let p1 = "", p2 = "";
+        for (let j = 0; j < 4; j++) {
+          p1 += alpha[Math.floor(Math.random() * alpha.length)];
+          p2 += alpha[Math.floor(Math.random() * alpha.length)];
+        }
+        const code = `BOX-${p1}-${p2}`;
+        store.codes[code] = { product: `${sku} · ${name}`, points: pts, used: false };
+        created.push(code);
+      }
+      saveStore(store);
+      if (batchResult) {
+        batchResult.textContent = `Minted ${qty} codes (ready to claim in Customer Portal): ${created.join(", ")}`;
+        batchResult.className = "msg ok";
+        batchResult.classList.remove("hidden");
+      }
+      renderDashboard();
+    });
   }
 })();

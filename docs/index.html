@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
+  <div id="scroll-bar" class="scroll-bar" aria-hidden="true"></div>
   <header class="site-header">
     <div class="site-header-inner">
       <a class="site-brand" href="index.html">
@@ -28,120 +29,183 @@
       <div>
         <span class="hero-eyebrow">Verified Inside-Box Loyalty</span>
         <h1>Turn every factory product box into verified rewards.</h1>
-        <p class="lede">Scratch or scan the single-use code printed inside your box to earn points, track your tier, and redeem factory perks.</p>
+        <p class="lede">Sign in with your Name &amp; Password if you're revisiting, or sign up in seconds on your first visit. Claim your single-use inside-box code, climb from Bronze to Gold, and redeem factory perks.</p>
         <div class="hero-actions">
-          <a class="btn" href="#claim-section">Claim a Box Code</a>
-          <a class="btn btn-outline" href="/admin">Factory Owner Console</a>
+          <a class="btn" href="#claim-section">Get Started</a>
+          <a class="btn btn-outline" href="admin.html">Factory Owner Console</a>
         </div>
       </div>
       <div class="hero-3d-card">
         <div id="loyalty3d" style="width:100%;height:100%;"></div>
-        <span class="hero-3d-badge">Drag to inspect the 3D BoxMint Seal</span>
+        <span class="hero-3d-badge" id="loyalty3d-caption">Scroll or drag to inspect the 3D Factory Box &amp; Home Delivery</span>
       </div>
     </section>
 
     <section class="features-strip" aria-label="How BoxMint works">
       <div class="feature-card">
-        <strong>01 · Single-Use Box Code</strong>
-        <span>40-bit randomized inside-box codes stored only as HMAC-SHA256 hashes.</span>
+        <strong>01 · Login or First-Time Sign Up</strong>
+        <span>Revisiting customers sign in with Name &amp; Password; new buyers create a protected account.</span>
       </div>
       <div class="feature-card">
-        <strong>02 · Anti-Fraud Protection</strong>
-        <span>Atomic single-use redemption prevents code reuse and race conditions.</span>
+        <strong>02 · Anti-Fraud Code Lock</strong>
+        <span>40-bit randomized codes stored as HMAC-SHA256 hashes with atomic InnoDB single-use locking.</span>
       </div>
       <div class="feature-card">
         <strong>03 · Instant Tier Rewards</strong>
-        <span>Progress from Bronze to Silver &amp; Gold and redeem rewards anytime.</span>
+        <span>Progress from Bronze to Silver &amp; Gold and redeem factory rewards anytime.</span>
       </div>
     </section>
 
-    <div id="claim-section" class="grid-2">
-      <section class="card">
-        <h2>1. Claim Inside-Box Code</h2>
-        <form id="claimForm">
-          <div class="field">
-            <label for="custName">Your Name</label>
-            <input id="custName" type="text" maxlength="60" placeholder="e.g. Priya Sharma" required />
+    <div id="claim-section">
+      <p id="bm-loading" style="color:var(--muted);">Checking your loyalty session…</p>
+
+      <!-- Auth Gate: Shown when customer is not logged in -->
+      <section id="auth-gate-section" class="card" hidden>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;">
+          <div>
+            <h2 style="margin:0;">Customer Loyalty Access</h2>
+            <p style="margin:.25rem 0 0;color:var(--muted);font-size:.9rem;">Sign in with your Name &amp; Password if you've visited before, or create an account on your first visit.</p>
+          </div>
+          <div style="display:flex;gap:.5rem;">
+            <button id="tab-login" type="button" class="btn small is-active">Revisiting · Sign In</button>
+            <button id="tab-signup" type="button" class="btn small btn-outline">First Time · Sign Up</button>
+          </div>
+        </div>
+
+        <form id="gate-login-form">
+          <div class="grid-2">
+            <div class="field">
+              <label for="gate-login-identifier">Customer Name (or Email / Phone)</label>
+              <input id="gate-login-identifier" type="text" required placeholder="e.g. Priya" />
+            </div>
+            <div class="field">
+              <label for="gate-login-pass">Password</label>
+              <input id="gate-login-pass" type="password" required minlength="6" placeholder="At least 6 characters" />
+            </div>
+          </div>
+          <button class="btn" type="submit">Sign In &amp; Open My Wallet</button>
+          <div id="gate-login-msg" class="hidden" role="status"></div>
+        </form>
+
+        <form id="gate-signup-form" hidden>
+          <div class="grid-2">
+            <div class="field">
+              <label for="gate-signup-name">Your Name</label>
+              <input id="gate-signup-name" type="text" required minlength="2" maxlength="60" placeholder="e.g. Priya" />
+            </div>
+            <div class="field">
+              <label for="gate-signup-contact">Email or Phone (Optional)</label>
+              <input id="gate-signup-contact" type="text" maxlength="120" placeholder="priya@example.com" />
+            </div>
           </div>
           <div class="field">
-            <label for="custContact">Email or Phone</label>
-            <input id="custContact" type="text" maxlength="120" placeholder="e.g. priya@example.com" required />
+            <label for="gate-signup-pass">Create Password (min 6 characters)</label>
+            <input id="gate-signup-pass" type="password" required minlength="6" placeholder="Minimum 6 characters" />
           </div>
-          <div class="field">
-            <label for="boxCode">Box Claim Code</label>
-            <input id="boxCode" class="mono" type="text" maxlength="20" placeholder="BOX-XXXX-XXXX" required />
-          </div>
-          <button id="claimBtn" class="btn btn-full" type="submit">Verify &amp; Claim Points</button>
-          <div id="claimMsg" class="hidden" role="status"></div>
+          <button class="btn" type="submit">Create Loyalty Account</button>
+          <div id="gate-signup-msg" class="hidden" role="status"></div>
         </form>
       </section>
 
-      <section class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
-          <h2 style="margin:0;">2. Your Loyalty Balance</h2>
-          <button id="lookupBtn" class="btn btn-outline" type="button">Check Balance</button>
-        </div>
-        <div class="kpi-grid">
-          <div class="kpi">
-            <div class="kpi-label">Available Points</div>
-            <div id="balVal" class="kpi-val">0</div>
+      <!-- Authenticated Customer Portal -->
+      <div id="customer-portal" hidden>
+        <section class="card" style="margin-bottom:1.25rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+          <div>
+            <h2 id="welcome-title" style="margin:0;">Welcome</h2>
+            <p id="welcome-sub" style="margin:.25rem 0 0;color:var(--muted);font-size:.9rem;"></p>
           </div>
-          <div class="kpi">
-            <div class="kpi-label">Member Tier</div>
-            <div id="tierVal" class="kpi-val">Bronze</div>
-          </div>
-        </div>
-        <div class="tier-track" aria-label="Tier progress">
-          <div id="tierFill" class="tier-fill"></div>
-        </div>
-        <div id="tierHint" style="font-size:0.78rem;color:var(--text-secondary);margin-top:0.35rem;">0 / 500 pts to Silver</div>
-        <div id="ledgerWrap" style="margin-top:1rem;">
-          <div class="kpi-label" style="margin-bottom:0.4rem;">Recent Point Activity</div>
-          <div id="ledgerList" style="font-size:0.86rem;color:var(--text-secondary);">Enter your email/phone and click Check Balance, or claim a box code.</div>
-        </div>
-      </section>
-    </div>
+          <button id="signout-btn" type="button" class="btn btn-outline small">Sign Out</button>
+        </section>
 
-    <section class="card">
-      <h2>3. Redeem Rewards</h2>
-      <div id="redeemMsg" class="hidden" role="status" style="margin-bottom:0.75rem;"></div>
-      <div id="rewardList" class="reward-list"></div>
-    </section>
-
-    <section class="card">
-      <h2>4. Rate Your Factory Product</h2>
-      <form id="rateForm">
         <div class="grid-2">
-          <div class="field">
-            <label for="rateSku">Product SKU</label>
-            <input id="rateSku" type="text" value="WIDGET-100" required />
-          </div>
-          <div class="field">
-            <label for="rateStars">Rating (1–5 Stars)</label>
-            <select id="rateStars">
-              <option value="5">5 Stars — Excellent</option>
-              <option value="4">4 Stars — Good</option>
-              <option value="3">3 Stars — Average</option>
-              <option value="2">2 Stars — Fair</option>
-              <option value="1">1 Star — Poor</option>
-            </select>
-          </div>
+          <section class="card">
+            <h2>1. Claim Inside-Box Code</h2>
+            <form id="claimForm">
+              <div class="field">
+                <label for="claimCode">Box Claim Code</label>
+                <input id="claimCode" type="text" placeholder="BOX-XXXX-XXXX" required autocomplete="off" />
+              </div>
+              <button class="btn" type="submit">Verify &amp; Claim Points</button>
+              <div id="claimMsg" class="hidden" role="status"></div>
+            </form>
+          </section>
+
+          <section class="card">
+            <h2>2. Your Loyalty Balance &amp; Tier</h2>
+            <div class="grid-3">
+              <div class="stat"><span>Balance</span><strong id="statBalance">0 pts</strong></div>
+              <div class="stat"><span>Lifetime</span><strong id="statLifetime">0 pts</strong></div>
+              <div class="stat"><span>Tier</span><strong id="statTier">Bronze</strong></div>
+            </div>
+            <div class="tier-progress-wrap">
+              <div class="tier-track"><div id="tierBar" class="tier-fill" style="width:0%"></div></div>
+              <div id="tierHint" class="tier-hint">Claim your first box code to unlock Silver (500 pts) &amp; Gold (1500 pts).</div>
+            </div>
+          </section>
         </div>
-        <div class="field">
-          <label for="rateReview">Short Review (Optional)</label>
-          <input id="rateReview" type="text" maxlength="200" placeholder="How was the product quality?" />
-        </div>
-        <button class="btn" type="submit">Submit Product Rating</button>
-        <div id="rateMsg" class="hidden" role="status"></div>
-      </form>
-    </section>
+
+        <section class="card scroll-reveal" style="margin-top:1.25rem;">
+          <h2>3. Redeem Factory Rewards</h2>
+          <div id="rewardsList" class="rewards-grid"></div>
+          <div id="redeemMsg" class="hidden" role="status"></div>
+        </section>
+
+        <section class="card scroll-reveal" style="margin-top:1.25rem;">
+          <h2>4. Points Ledger</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Date</th><th>Action</th><th>Note</th><th>Points</th></tr>
+              </thead>
+              <tbody id="ledgerBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card scroll-reveal" style="margin-top:1.25rem;">
+          <h2>5. Rate a Factory Product</h2>
+          <p style="color:var(--muted);font-size:.9rem;margin-top:0;">Share feedback on any factory box product you purchased.</p>
+          <form id="rateForm">
+            <div class="grid-2">
+              <div class="field">
+                <label for="rateSku">Product SKU</label>
+                <select id="rateSku">
+                  <option value="WIDGET-100">WIDGET-100 · Precision Box</option>
+                  <option value="PACK-250">PACK-250 · Industrial Kit</option>
+                  <option value="PRO-500">PRO-500 · Flagship Crate</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="rateStars">Rating (1–5 Stars)</label>
+                <select id="rateStars">
+                  <option value="5">5 Stars — Excellent</option>
+                  <option value="4">4 Stars — Good</option>
+                  <option value="3">3 Stars — Average</option>
+                  <option value="2">2 Stars — Fair</option>
+                  <option value="1">1 Star — Poor</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="rateReview">Short Review (Optional)</label>
+              <input id="rateReview" type="text" maxlength="200" placeholder="How was the product quality?" />
+            </div>
+            <button class="btn" type="submit">Submit Product Rating</button>
+            <div id="rateMsg" class="hidden" role="status"></div>
+          </form>
+        </section>
+      </div>
+    </div>
   </main>
 
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <script src="js/loyalty3d.js"></script>
+  <script src="js/scroll-motion.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
-      if (window.Loyalty3D) window.Loyalty3D.init(document.getElementById("loyalty3d"));
+      if (window.Loyalty3D) {
+        window.Loyalty3D.init(document.getElementById("loyalty3d"));
+      }
     });
   </script>
   <script src="js/customer.js"></script>

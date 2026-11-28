@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
+  <div id="scroll-bar" class="scroll-bar" aria-hidden="true"></div>
   <header class="site-header">
     <div class="site-header-inner">
       <a class="site-brand" href="index.html">
@@ -27,109 +28,105 @@
     <section class="hero-landing" style="grid-template-columns:1fr;padding-bottom:1.25rem;">
       <div>
         <span class="hero-eyebrow">Protected Loyalty Account</span>
-        <h1>Sign in to protect your points, tier, and redemptions.</h1>
-        <p class="lede">Create a customer account or sign in so only you can claim codes, rate products, and redeem rewards on your balance.</p>
+        <h1>Sign in with Name &amp; Password or create your loyalty account.</h1>
+        <p class="lede">Revisiting customers can log in with their Name (or Email/Phone) and Password. First-time buyers can sign up in seconds.</p>
       </div>
     </section>
 
     <div class="grid-2">
       <section class="card">
-        <h2>Sign In</h2>
+        <h2>Revisiting Customer · Sign In</h2>
         <form id="bm-login-form">
           <div class="field">
-            <label for="li-contact">Email or Phone</label>
-            <input id="li-contact" type="text" required placeholder="priya@example.com" />
+            <label for="li-identifier">Name, Email, or Phone</label>
+            <input id="li-identifier" type="text" required placeholder="Priya or priya@example.com" />
           </div>
           <div class="field">
             <label for="li-pass">Password</label>
             <input id="li-pass" type="password" required minlength="6" />
           </div>
-          <button class="btn btn-full" type="submit">Sign In</button>
-          <div id="li-msg" class="hidden"></div>
+          <button class="btn" type="submit">Sign In</button>
+          <div id="li-msg" class="hidden" role="status"></div>
         </form>
       </section>
 
       <section class="card">
-        <h2>Create Account (Sign Up)</h2>
+        <h2>First-Time Customer · Sign Up</h2>
         <form id="bm-signup-form">
           <div class="field">
             <label for="su-name">Full Name</label>
-            <input id="su-name" type="text" required maxlength="60" placeholder="Priya Sharma" />
+            <input id="su-name" type="text" required minlength="2" maxlength="60" placeholder="Priya Sharma" />
           </div>
           <div class="field">
-            <label for="su-contact">Email or Phone</label>
-            <input id="su-contact" type="text" required maxlength="120" placeholder="priya@example.com" />
+            <label for="su-contact">Email or Phone (Optional)</label>
+            <input id="su-contact" type="text" placeholder="priya@example.com" />
           </div>
           <div class="field">
             <label for="su-pass">Password (min 6 chars)</label>
             <input id="su-pass" type="password" required minlength="6" />
           </div>
-          <button class="btn btn-full" type="submit">Sign Up</button>
-          <div id="su-msg" class="hidden"></div>
+          <button class="btn" type="submit">Create Account</button>
+          <div id="su-msg" class="hidden" role="status"></div>
         </form>
       </section>
     </div>
   </main>
 
+  <script src="js/scroll-motion.js"></script>
   <script>
     (function () {
-      async function submitAuth(payload, msgEl) {
-        msgEl.classList.add("hidden");
+      const DEFAULT_CODES = {
+        "BOX-DEMO-2026": { product: "WIDGET-100 · Precision Box", points: 250, used: false },
+        "BOX-MINT-7788": { product: "PACK-250 · Industrial Kit", points: 500, used: false },
+        "BOX-GOLD-9900": { product: "PRO-500 · Flagship Crate", points: 1000, used: false },
+      };
+      const getStore = () => {
         try {
-          const res = await fetch("api/auth.php", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
-          });
-          if (res.ok) {
-            const d = await res.json();
-            localStorage.setItem("flr_name", d.name);
-            localStorage.setItem("flr_contact", d.contact);
-            window.location.href = "index.html";
-            return;
-          }
-          const err = await res.json();
-          throw new Error(err.detail || "Authentication failed.");
-        } catch (err) {
-          // GitHub Pages localStorage demo fallback
-          const accounts = JSON.parse(localStorage.getItem("bm_accounts") || "{}");
-          if (payload.action === "signup") {
-            accounts[payload.contact] = { name: payload.name, password: payload.password };
-            localStorage.setItem("bm_accounts", JSON.stringify(accounts));
-            localStorage.setItem("flr_name", payload.name);
-            localStorage.setItem("flr_contact", payload.contact);
-            window.location.href = "index.html";
-            return;
-          }
-          if (payload.action === "login" && accounts[payload.contact] && accounts[payload.contact].password === payload.password) {
-            localStorage.setItem("flr_name", accounts[payload.contact].name);
-            localStorage.setItem("flr_contact", payload.contact);
-            window.location.href = "index.html";
-            return;
-          }
-          msgEl.textContent = err.message;
-          msgEl.className = "alert alert-err";
-          msgEl.classList.remove("hidden");
-        }
-      }
+          const s = JSON.parse(localStorage.getItem("bm_demo_store") || "null");
+          if (s && s.users && s.codes) return s;
+        } catch {}
+        const init = { users: [], codes: { ...DEFAULT_CODES } };
+        localStorage.setItem("bm_demo_store", JSON.stringify(init));
+        return init;
+      };
+      const saveStore = (s) => localStorage.setItem("bm_demo_store", JSON.stringify(s));
 
       document.getElementById("bm-login-form").addEventListener("submit", (e) => {
         e.preventDefault();
-        submitAuth({
-          action: "login",
-          contact: document.getElementById("li-contact").value.trim().toLowerCase(),
-          password: document.getElementById("li-pass").value,
-        }, document.getElementById("li-msg"));
+        const msg = document.getElementById("li-msg");
+        msg.className = "hidden";
+        const iden = document.getElementById("li-identifier").value.trim().toLowerCase();
+        const pass = document.getElementById("li-pass").value;
+        const user = getStore().users.find((u) => (u.display_name.toLowerCase() === iden || u.contact.toLowerCase() === iden) && u.password === pass);
+        if (!user) {
+          msg.textContent = "Invalid name/contact or password. First-time buyers: use Sign Up.";
+          msg.className = "msg err";
+          return;
+        }
+        localStorage.setItem("bm_demo_uid", user.id);
+        location.href = "index.html#claim-section";
       });
 
       document.getElementById("bm-signup-form").addEventListener("submit", (e) => {
         e.preventDefault();
-        submitAuth({
-          action: "signup",
-          name: document.getElementById("su-name").value.trim(),
-          contact: document.getElementById("su-contact").value.trim().toLowerCase(),
-          password: document.getElementById("su-pass").value,
-        }, document.getElementById("su-msg"));
+        const msg = document.getElementById("su-msg");
+        msg.className = "hidden";
+        const name = document.getElementById("su-name").value.trim();
+        const contact = document.getElementById("su-contact").value.trim().toLowerCase() || ("member:" + name.toLowerCase());
+        const pass = document.getElementById("su-pass").value;
+        if (name.length < 2) { msg.textContent = "Name must be at least 2 characters."; msg.className = "msg err"; return; }
+        if (pass.length < 6) { msg.textContent = "Password must be at least 6 characters."; msg.className = "msg err"; return; }
+        const store = getStore();
+        if (store.users.some((u) => u.display_name.toLowerCase() === name.toLowerCase())) {
+          msg.textContent = "That customer name is already registered. Please Sign In.";
+          msg.className = "msg err";
+          return;
+        }
+        const user = { id: String(Date.now()), display_name: name, contact, password: pass, points_balance: 0, lifetime_points: 0, ledger: [] };
+        store.users.push(user);
+        saveStore(store);
+        localStorage.setItem("bm_demo_uid", user.id);
+        location.href = "index.html#claim-section";
       });
     })();
   </script>
