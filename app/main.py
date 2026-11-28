@@ -153,6 +153,10 @@ async def claim_box_code(request: Request, payload: ClaimRequest) -> JSONRespons
     now = datetime.now(timezone.utc)
     now_iso = now.isoformat()
 
+    fraud_reason: Optional[str] = None
+    error_status: Optional[int] = None
+    error_detail: Optional[str] = None
+
     with get_connection(settings.database_path, immediate=True) as conn:
         code_row = conn.execute(
             """
@@ -165,75 +169,84 @@ async def claim_box_code(request: Request, payload: ClaimRequest) -> JSONRespons
         ).fetchone()
 
         if not code_row:
-            _record_fraud_if_needed(ip_digest, contact_key, "Unknown box code attempt")
-            raise HTTPException(status_code=404, detail="Invalid box claim code.")
-
-        if code_row["status"] == "revoked":
-            _record_fraud_if_needed(ip_digest, contact_key, "Revoked box code attempt")
-            raise HTTPException(status_code=409, detail="This box code has been revoked by the factory.")
-
-        if code_row["status"] != "unused":
-            _record_fraud_if_needed(ip_digest, contact_key, "Duplicate box code reuse attempt")
-            raise HTTPException(status_code=409, detail="This box code has already been redeemed.")
-
-        if code_row["expires_at"]:
+            fraud_reason = "Unknown box code attempt"
+            error_status = 404
+            error_detail = "Invalid box claim code."
+        elif code_row["status"] == "revoked":
+            fraud_reason = "Revoked box code attempt"
+            error_status = 409
+            error_detail = "This box code has been revoked by the factory."
+        elif code_row["status"] != "unused":
+            fraud_reason = "Duplicate box code reuse attempt"
+            error_status = 409
+            error_detail = "This box code has already been redeemed."
+        elif code_row["expires_at"]:
             exp_dt = datetime.fromisoformat(code_row["expires_at"].replace("Z", "+00:00"))
             if exp_dt.tzinfo is None:
                 exp_dt = exp_dt.replace(tzinfo=timezone.utc)
             if now > exp_dt:
-                raise HTTPException(status_code=410, detail="This box code batch has expired.")
+                error_status = 410
+                error_detail = "This box code batch has expired."
 
-        customer = conn.execute(
-            "SELECT id, points_balance, lifetime_points FROM customers WHERE contact_key = ?",
-            (contact_key,),
-        ).fetchone()
-        if customer:
-            customer_id = customer["id"]
-        else:
-            customer_id = str(uuid.uuid4())
-            conn.execute(
+        if error_status is None:
+            customer = conn.execute(
+                "SELECT id, points_balance, lifetime_points FROM customers WHERE contact_key = ?",
+                (contact_key,),
+            ).fetchone()
+            if customer:
+                customer_id = customer["id"]
+            else:
+                customer_id = str(uuid.uuid4())
+                conn.execute(
+                    """
+                    INSERT INTO customers (id, contact_key, display_name, points_balance, lifetime_points, created_at, last_seen_at)
+                    VALUES (?, ?, ?, 0, 0, ?, ?)
+                    """,
+                    (customer_id, contact_key, display_name, now_iso, now_iso),
+                )
+
+            # Atomic conditional update guarantees single-use even under concurrent requests
+            cur = conn.execute(
                 """
-                INSERT INTO customers (id, contact_key, display_name, points_balance, lifetime_points, created_at, last_seen_at)
-                VALUES (?, ?, ?, 0, 0, ?, ?)
+                UPDATE claim_codes
+                SET status = 'redeemed', redeemed_by = ?, redeemed_at = ?
+                WHERE id = ? AND status = 'unused'
                 """,
-                (customer_id, contact_key, display_name, now_iso, now_iso),
+                (customer_id, now_iso, code_row["id"]),
             )
+            if cur.rowcount != 1:
+                fraud_reason = "Duplicate box code reuse attempt"
+                error_status = 409
+                error_detail = "This box code has already been redeemed."
+            else:
+                pts = int(code_row["points_value"])
+                conn.execute(
+                    """
+                    UPDATE customers
+                    SET display_name = ?,
+                        points_balance = points_balance + ?,
+                        lifetime_points = lifetime_points + ?,
+                        last_seen_at = ?
+                    WHERE id = ?
+                    """,
+                    (display_name, pts, pts, now_iso, customer_id),
+                )
+                conn.execute(
+                    """
+                    INSERT INTO point_ledger (id, customer_id, delta, reason, reference_id, note, created_at)
+                    VALUES (?, ?, ?, 'claim', ?, ?, ?)
+                    """,
+                    (str(uuid.uuid4()), customer_id, pts, code_row["id"], f"Box claim: {code_row['product_name']}", now_iso),
+                )
 
-        # Atomic conditional update guarantees single-use even under concurrent requests
-        cur = conn.execute(
-            """
-            UPDATE claim_codes
-            SET status = 'redeemed', redeemed_by = ?, redeemed_at = ?
-            WHERE id = ? AND status = 'unused'
-            """,
-            (customer_id, now_iso, code_row["id"]),
-        )
-        if cur.rowcount != 1:
-            raise HTTPException(status_code=409, detail="This box code has already been redeemed.")
+                updated = conn.execute(
+                    "SELECT points_balance, lifetime_points FROM customers WHERE id = ?", (customer_id,)
+                ).fetchone()
 
-        pts = int(code_row["points_value"])
-        conn.execute(
-            """
-            UPDATE customers
-            SET display_name = ?,
-                points_balance = points_balance + ?,
-                lifetime_points = lifetime_points + ?,
-                last_seen_at = ?
-            WHERE id = ?
-            """,
-            (display_name, pts, pts, now_iso, customer_id),
-        )
-        conn.execute(
-            """
-            INSERT INTO point_ledger (id, customer_id, delta, reason, reference_id, note, created_at)
-            VALUES (?, ?, ?, 'claim', ?, ?, ?)
-            """,
-            (str(uuid.uuid4()), customer_id, pts, code_row["id"], f"Box claim: {code_row['product_name']}", now_iso),
-        )
-
-        updated = conn.execute(
-            "SELECT points_balance, lifetime_points FROM customers WHERE id = ?", (customer_id,)
-        ).fetchone()
+    if error_status is not None:
+        if fraud_reason:
+            _record_fraud_if_needed(ip_digest, contact_key, fraud_reason)
+        raise HTTPException(status_code=error_status, detail=error_detail)
 
     return JSONResponse(
         {
