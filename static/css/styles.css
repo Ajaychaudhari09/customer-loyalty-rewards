@@ -212,9 +212,9 @@ input:focus { border-color: var(--accent-glow); outline: 2px solid rgba(56, 189,
   justify-content: center;
   gap: 0.4rem;
   min-height: 42px;
-  padding: 0.55rem 1.05rem;
+  padding: 0.6rem 1.25rem;
   border: 1px solid var(--accent);
-  border-radius: 8px;
+  border-radius: 999px;
   background: var(--accent);
   color: var(--accent-ink);
   font-weight: 700;
