@@ -3,21 +3,58 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BoxMint · Claim &amp; Rewards</title>
+  <title>BoxMint · Factory Box Loyalty &amp; Rewards</title>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
-  <div id="loyalty3d" class="loyalty-3d" aria-hidden="true"></div>
-  <div class="wrap">
-    <header class="topbar">
-      <div>
-        <h1>BoxMint</h1>
-        <p>Enter the single-use code printed inside your product box to earn points and claim rewards.</p>
-      </div>
-      <a id="adminLink" class="nav-btn" href="/admin">Owner Console</a>
-    </header>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="site-brand" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        </span>
+        <span>BoxMint</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a class="nav-tab is-active" href="/">Claim &amp; Rewards</a>
+        <a id="adminLink" class="nav-tab" href="/admin">Owner Console</a>
+      </nav>
+    </div>
+  </header>
 
-    <div class="grid-2">
+  <main class="wrap">
+    <section class="hero-landing">
+      <div>
+        <span class="hero-eyebrow">Verified Inside-Box Loyalty</span>
+        <h1>Turn every factory product box into verified rewards.</h1>
+        <p class="lede">Scratch or scan the single-use code printed inside your box to earn points, track your tier, and redeem factory perks.</p>
+        <div class="hero-actions">
+          <a class="btn" href="#claim-section">Claim a Box Code</a>
+          <a class="btn btn-outline" href="/admin">Factory Owner Console</a>
+        </div>
+      </div>
+      <div class="hero-3d-card">
+        <div id="loyalty3d" style="width:100%;height:100%;"></div>
+        <span class="hero-3d-badge">Drag to inspect the 3D BoxMint Seal</span>
+      </div>
+    </section>
+
+    <section class="features-strip" aria-label="How BoxMint works">
+      <div class="feature-card">
+        <strong>01 · Single-Use Box Code</strong>
+        <span>40-bit randomized inside-box codes stored only as HMAC-SHA256 hashes.</span>
+      </div>
+      <div class="feature-card">
+        <strong>02 · Anti-Fraud Protection</strong>
+        <span>Atomic single-use redemption prevents code reuse and race conditions.</span>
+      </div>
+      <div class="feature-card">
+        <strong>03 · Instant Tier Rewards</strong>
+        <span>Progress from Bronze to Silver &amp; Gold and redeem rewards anytime.</span>
+      </div>
+    </section>
+
+    <div id="claim-section" class="grid-2">
       <section class="card">
         <h2>1. Claim Inside-Box Code</h2>
         <form id="claimForm">
@@ -69,11 +106,15 @@
       <div id="redeemMsg" class="hidden" role="status" style="margin-bottom:0.75rem;"></div>
       <div id="rewardList" class="reward-list"></div>
     </section>
-  </div>
+  </main>
 
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <script src="js/loyalty3d.js"></script>
-  <script>if (window.Loyalty3D) window.Loyalty3D.init(document.getElementById("loyalty3d"));</script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      if (window.Loyalty3D) window.Loyalty3D.init(document.getElementById("loyalty3d"));
+    });
+  </script>
   <script src="js/customer.js"></script>
 </body>
 </html>

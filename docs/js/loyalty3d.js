@@ -1,4 +1,4 @@
-/* Interactive Scroll-Reactive Three.js 3D Factory Box & Loyalty Stage */
+/* Interactive Contained Three.js 3D Factory Box & Loyalty Stage for BoxMint */
 (function (global) {
   "use strict";
 
@@ -8,101 +8,108 @@
     if (typeof global.THREE === "undefined" || !container) return false;
     let renderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
     } catch {
       return false;
     }
+    const w = container.clientWidth || 480;
+    const h = container.clientHeight || 310;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setSize(w, h);
+    renderer.shadowMap.enabled = true;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
     container.textContent = "";
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 30);
-    camera.position.set(0, 0, 7.5);
+    scene.background = new THREE.Color(0x0f172a);
+    const camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 30);
+    camera.position.set(2.4, 1.8, 3.6);
+    camera.lookAt(0, 0.45, 0);
 
-    scene.add(new THREE.AmbientLight(0xf7f6f1, 1.0));
-    const key = new THREE.DirectionalLight(0x047857, 1.3);
-    key.position.set(4, 5, 5);
-    scene.add(key);
+    scene.add(new THREE.HemisphereLight(0xf8faf9, 0x0f172a, 0.9));
+    const spot = new THREE.SpotLight(0xffffff, 26, 14, Math.PI / 3, 0.5, 1.4);
+    spot.position.set(2.5, 4.5, 3.0);
+    spot.castShadow = true;
+    scene.add(spot);
 
-    // 3D Factory Product Boxes & Loyalty Tokens matching #F7F6F1 / #17191C / #047857
-    const boxMat = new THREE.MeshStandardMaterial({ color: 0x17191c, roughness: 0.48, metalness: 0.25 });
-    const sealMat = new THREE.MeshStandardMaterial({ color: 0x047857, roughness: 0.35, metalness: 0.35 });
-    const paperMat = new THREE.MeshStandardMaterial({ color: 0xefede5, roughness: 0.8 });
+    const emeraldLight = new THREE.PointLight(0x059669, 3.2, 6);
+    emeraldLight.position.set(-1.6, 1.5, 1.6);
+    scene.add(emeraldLight);
 
-    const objects = [];
-    const specs = [
-      { pos: [-3.9, 1.5, -1.6], size: 0.85, kind: "box" },
-      { pos: [3.8, 1.6, -2.0], size: 0.55, kind: "token" },
-      { pos: [-3.7, -1.7, -2.2], size: 0.5, kind: "token" },
-      { pos: [3.9, -1.4, -1.5], size: 0.95, kind: "box" },
-    ];
+    // Pedestal floor
+    const ped = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.1, 2.2, 0.14, 48),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 })
+    );
+    ped.position.y = -0.07;
+    ped.receiveShadow = true;
+    scene.add(ped);
 
-    specs.forEach((s, idx) => {
-      const grp = new THREE.Group();
-      if (s.kind === "box") {
-        const body = new THREE.Mesh(new THREE.BoxGeometry(s.size, s.size * 0.82, s.size), boxMat);
-        const band = new THREE.Mesh(new THREE.BoxGeometry(s.size * 1.03, s.size * 0.14, s.size * 1.03), sealMat);
-        grp.add(body, band);
-      } else {
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(s.size, s.size * 0.16, 12, 28), sealMat);
-        const core = new THREE.Mesh(new THREE.CylinderGeometry(s.size * 0.72, s.size * 0.72, 0.08, 24), paperMat);
-        core.rotation.x = Math.PI / 2;
-        grp.add(ring, core);
-      }
-      grp.position.set(...s.pos);
-      grp.userData = { baseY: s.pos[1], phase: idx * 1.5 };
-      scene.add(grp);
-      objects.push(grp);
-    });
+    // Hero Factory Product Box with Emerald Mint Seal & Floating Loyalty Ring
+    const boxGroup = new THREE.Group();
+    const boxBody = new THREE.Mesh(
+      new THREE.BoxGeometry(1.35, 1.05, 1.35),
+      new THREE.MeshStandardMaterial({ color: 0xf8faf9, roughness: 0.45 })
+    );
+    boxBody.position.y = 0.55;
+    boxBody.castShadow = true;
+    boxGroup.add(boxBody);
 
-    let scrollY = window.scrollY || 0;
-    let ptrX = 0;
-    let ptrY = 0;
-    window.addEventListener("scroll", () => { scrollY = window.scrollY || 0; }, { passive: true });
+    const band1 = new THREE.Mesh(
+      new THREE.BoxGeometry(1.38, 0.16, 1.38),
+      new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.3, metalness: 0.2 })
+    );
+    band1.position.y = 0.72;
+    boxGroup.add(band1);
+
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(1.15, 0.045, 16, 48),
+      new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.5, roughness: 0.25 })
+    );
+    ring.rotation.x = Math.PI / 2.4;
+    ring.position.y = 0.65;
+    boxGroup.add(ring);
+
+    scene.add(boxGroup);
+
+    let dragging = false;
+    let prevX = 0;
+    let manualYaw = 0;
+    const dom = renderer.domElement;
+    dom.style.cursor = "grab";
+    dom.addEventListener("pointerdown", (e) => { dragging = true; prevX = e.clientX; dom.style.cursor = "grabbing"; });
+    window.addEventListener("pointerup", () => { dragging = false; dom.style.cursor = "grab"; });
     window.addEventListener("pointermove", (e) => {
-      ptrX = (e.clientX / window.innerWidth - 0.5) * 0.6;
-      ptrY = (e.clientY / window.innerHeight - 0.5) * 0.4;
-    }, { passive: true });
-    window.addEventListener("resize", () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
+      if (!dragging) return;
+      manualYaw += (e.clientX - prevX) * 0.01;
+      prevX = e.clientX;
     });
 
-    const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document.querySelectorAll(".card").forEach((c) => c.classList.add("reveal"));
-    if ("IntersectionObserver" in window && !reduceMotion) {
-      const io = new IntersectionObserver(
-        (entries) => entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("in-view"); }),
-        { threshold: 0.08 }
-      );
-      document.querySelectorAll(".card").forEach((c) => io.observe(c));
-    } else {
-      document.querySelectorAll(".card").forEach((c) => c.classList.add("in-view"));
-    }
+    window.addEventListener("resize", () => {
+      const nw = container.clientWidth || 480;
+      const nh = container.clientHeight || 310;
+      camera.aspect = nw / nh;
+      camera.updateProjectionMatrix();
+      renderer.setSize(nw, nh);
+    });
 
     let t = 0;
     function tick() {
       requestAnimationFrame(tick);
-      if (!reduceMotion) t += 0.012 + spinBoost;
-      spinBoost *= 0.94;
-      const scrollNorm = scrollY * 0.0025;
-      objects.forEach((obj) => {
-        obj.position.y = obj.userData.baseY + Math.sin(t + obj.userData.phase) * 0.15 + scrollNorm * 0.55;
-        obj.rotation.y = t * 0.45 + obj.userData.phase + ptrX * 0.6;
-        obj.rotation.x = scrollNorm * 0.4 + ptrY * 0.35;
-      });
+      t += 0.012 + spinBoost;
+      spinBoost *= 0.93;
+      const scrollRot = (window.scrollY || 0) * 0.002;
+      boxGroup.rotation.y = t * 0.45 + manualYaw + scrollRot;
+      ring.rotation.z = t * 0.6;
       renderer.render(scene, camera);
     }
     tick();
     return true;
   }
 
-  function pulseClaim() {
-    spinBoost = 0.09;
-  }
+  function pulseClaim() { spinBoost = 0.12; }
 
   global.Loyalty3D = { init: initLoyalty3D, pulseClaim };
 })(window);

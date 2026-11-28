@@ -7,21 +7,27 @@
   <link rel="stylesheet" href="/static/css/styles.css" />
 </head>
 <body>
-  <div id="loyalty3d" class="loyalty-3d" aria-hidden="true"></div>
-  <div class="wrap">
-    <header class="topbar">
-      <div>
-        <h1>BoxMint · Owner Console</h1>
-        <p>Generate single-use box code batches, monitor redemptions, and review fraud alerts.</p>
-      </div>
-      <a id="custLink" class="nav-btn" href="/">Customer Portal</a>
-    </header>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="site-brand" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        </span>
+        <span>BoxMint</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a id="custLink" class="nav-tab" href="/">Claim &amp; Rewards</a>
+        <a class="nav-tab is-active" href="/admin">Owner Console</a>
+      </nav>
+    </div>
+  </header>
 
+  <main class="wrap">
     <section class="card" id="authCard">
       <h2>Owner Authentication</h2>
       <div style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:flex-end;">
         <div class="field" style="flex:1;min-width:220px;margin:0;">
-          <label for="adminToken">Factory Owner Token (`ADMIN_ACCESS_TOKEN`)</label>
+          <label for="adminToken">Factory Owner Token</label>
           <input id="adminToken" type="password" placeholder="Enter admin token (default dev: factory-owner-dev-token)" />
         </div>
         <button id="loginBtn" class="btn" type="button">Unlock Dashboard</button>
@@ -116,11 +122,8 @@
         </div>
       </section>
     </div>
-  </div>
+  </main>
 
-  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
-  <script src="/static/js/loyalty3d.js"></script>
-  <script>if (window.Loyalty3D) window.Loyalty3D.init(document.getElementById("loyalty3d"));</script>
   <script src="/static/js/admin.js"></script>
 </body>
 </html>
