@@ -1,19 +1,20 @@
 @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
 
+/* BoxMint 60-30-10 Color Theory: 60% Ivory #F7F6F1, 30% Graphite #17191C, 10% Emerald Mint #047857 */
 :root {
   --font-serif: "Instrument Serif", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "Space Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --bg-page: #f7f6f2;
+  --bg-page: #f7f6f1;
   --bg-surface: #ffffff;
-  --bg-subtle: #efede6;
-  --border-subtle: #e2dfd5;
-  --border-strong: #c8c3b6;
-  --text-primary: #18181b;
-  --text-secondary: #52525b;
-  --accent: #18181b;
-  --accent-hover: #09090b;
+  --bg-subtle: #efede5;
+  --border-subtle: #e2dfd4;
+  --border-strong: #c6c2b4;
+  --text-primary: #17191c;
+  --text-secondary: #525866;
+  --accent: #047857;
+  --accent-hover: #065f46;
   --accent-ink: #ffffff;
   --ok-bg: #ecfdf5;
   --ok-border: #a7f3d0;

@@ -21,15 +21,15 @@
     const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 30);
     camera.position.set(0, 0, 7.5);
 
-    scene.add(new THREE.AmbientLight(0xf7f6f2, 1.0));
-    const key = new THREE.DirectionalLight(0x065f46, 1.25);
+    scene.add(new THREE.AmbientLight(0xf7f6f1, 1.0));
+    const key = new THREE.DirectionalLight(0x047857, 1.3);
     key.position.set(4, 5, 5);
     scene.add(key);
 
-    // 3D Factory Product Boxes & Loyalty Tokens matching #f7f6f2 / #18181b / #065f46
-    const boxMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.48, metalness: 0.25 });
-    const sealMat = new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.35, metalness: 0.35 });
-    const paperMat = new THREE.MeshStandardMaterial({ color: 0xefede6, roughness: 0.8 });
+    // 3D Factory Product Boxes & Loyalty Tokens matching #F7F6F1 / #17191C / #047857
+    const boxMat = new THREE.MeshStandardMaterial({ color: 0x17191c, roughness: 0.48, metalness: 0.25 });
+    const sealMat = new THREE.MeshStandardMaterial({ color: 0x047857, roughness: 0.35, metalness: 0.35 });
+    const paperMat = new THREE.MeshStandardMaterial({ color: 0xefede5, roughness: 0.8 });
 
     const objects = [];
     const specs = [
