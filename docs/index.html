@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Factory Box Loyalty — Claim &amp; Rewards</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div>
+        <h1>Factory Box Loyalty Rewards</h1>
+        <p>Enter the single-use code printed inside your product box to earn points and claim rewards.</p>
+      </div>
+      <a id="adminLink" class="nav-btn" href="/admin">Factory Owner Console</a>
+    </header>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>1. Claim Inside-Box Code</h2>
+        <form id="claimForm">
+          <div class="field">
+            <label for="custName">Your Name</label>
+            <input id="custName" type="text" maxlength="60" placeholder="e.g. Priya Sharma" required />
+          </div>
+          <div class="field">
+            <label for="custContact">Email or Phone</label>
+            <input id="custContact" type="text" maxlength="120" placeholder="e.g. priya@example.com" required />
+          </div>
+          <div class="field">
+            <label for="boxCode">Box Claim Code</label>
+            <input id="boxCode" class="mono" type="text" maxlength="20" placeholder="BOX-XXXX-XXXX" required />
+          </div>
+          <button id="claimBtn" class="btn btn-full" type="submit">Verify &amp; Claim Points</button>
+          <div id="claimMsg" class="hidden" role="status"></div>
+        </form>
+      </section>
+
+      <section class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+          <h2 style="margin:0;">2. Your Loyalty Balance</h2>
+          <button id="lookupBtn" class="btn btn-outline" type="button">Check Balance</button>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Available Points</div>
+            <div id="balVal" class="kpi-val">0</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Member Tier</div>
+            <div id="tierVal" class="kpi-val">Bronze</div>
+          </div>
+        </div>
+        <div id="ledgerWrap" style="margin-top:1rem;">
+          <div class="kpi-label" style="margin-bottom:0.4rem;">Recent Point Activity</div>
+          <div id="ledgerList" style="font-size:0.86rem;color:var(--text-secondary);">Enter your email/phone and click Check Balance, or claim a box code.</div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>3. Redeem Rewards</h2>
+      <div id="redeemMsg" class="hidden" role="status" style="margin-bottom:0.75rem;"></div>
+      <div id="rewardList" class="reward-list"></div>
+    </section>
+  </div>
+
+  <script src="js/customer.js"></script>
+</body>
+</html>

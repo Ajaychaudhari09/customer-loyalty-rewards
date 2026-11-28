@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Factory Owner Console — Loyalty Rewards</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div>
+        <h1>Factory Owner Console</h1>
+        <p>Generate single-use box code batches, monitor redemptions, and review fraud alerts.</p>
+      </div>
+      <a id="custLink" class="nav-btn" href="/">Customer Claim Portal</a>
+    </header>
+
+    <section class="card" id="authCard">
+      <h2>Owner Authentication</h2>
+      <div style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:flex-end;">
+        <div class="field" style="flex:1;min-width:220px;margin:0;">
+          <label for="adminToken">Factory Owner Token (`ADMIN_ACCESS_TOKEN`)</label>
+          <input id="adminToken" type="password" placeholder="Enter admin token (default dev: factory-owner-dev-token)" />
+        </div>
+        <button id="loginBtn" class="btn" type="button">Unlock Dashboard</button>
+      </div>
+      <div id="authMsg" class="hidden" role="status"></div>
+    </section>
+
+    <div id="dashBody" class="hidden" style="display:flex;flex-direction:column;gap:1.25rem;">
+      <section class="kpi-grid" id="kpiGrid"></section>
+
+      <div class="grid-2">
+        <section class="card">
+          <h2>Generate Box Code Batch</h2>
+          <form id="batchForm">
+            <div class="field">
+              <label for="skuInput">Product SKU</label>
+              <input id="skuInput" type="text" value="WIDGET-100" required />
+            </div>
+            <div class="field">
+              <label for="prodInput">Product Name</label>
+              <input id="prodInput" type="text" value="Premium Factory Box" required />
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="ptsInput">Points / Box</label>
+                <input id="ptsInput" type="number" min="10" max="5000" value="100" required />
+              </div>
+              <div class="field">
+                <label for="qtyInput">Quantity</label>
+                <input id="qtyInput" type="number" min="1" max="500" value="10" required />
+              </div>
+            </div>
+            <button class="btn btn-full" type="submit">Generate Batch &amp; Codes</button>
+          </form>
+          <div id="batchResult" class="hidden" style="margin-top:0.75rem;"></div>
+        </section>
+
+        <section class="card">
+          <h2>Add Loyalty Reward</h2>
+          <form id="rewardForm">
+            <div class="field">
+              <label for="rwTitle">Reward Title</label>
+              <input id="rwTitle" type="text" placeholder="e.g. $25 Factory Credit" required />
+            </div>
+            <div class="field">
+              <label for="rwDesc">Description</label>
+              <input id="rwDesc" type="text" placeholder="Short fulfillment details" required />
+            </div>
+            <div class="field">
+              <label for="rwCost">Points Cost</label>
+              <input id="rwCost" type="number" min="10" value="750" required />
+            </div>
+            <button class="btn btn-full" type="submit">Create Reward</button>
+            <div id="rwMsg" class="hidden" role="status"></div>
+          </form>
+        </section>
+      </div>
+
+      <section class="card">
+        <h2>Box Code Batches</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>SKU</th><th>Product</th><th>Pts</th><th>Redeemed / Total</th><th>Revoked</th><th>Action</th></tr>
+            </thead>
+            <tbody id="batchRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Customer Redemptions</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>Customer</th><th>Reward</th><th>Points</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody id="redemptionRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Fraud &amp; Suspicious Activity Alerts</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>IP Hash</th><th>Contact</th><th>Reason</th><th>Attempts</th><th>Time</th></tr>
+            </thead>
+            <tbody id="fraudRows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="/static/js/admin.js"></script>
+</body>
+</html>
