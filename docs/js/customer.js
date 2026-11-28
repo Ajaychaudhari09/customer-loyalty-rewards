@@ -7,6 +7,8 @@ const claimMsg = document.getElementById("claimMsg");
 const lookupBtn = document.getElementById("lookupBtn");
 const balVal = document.getElementById("balVal");
 const tierVal = document.getElementById("tierVal");
+const tierFill = document.getElementById("tierFill");
+const tierHint = document.getElementById("tierHint");
 const ledgerList = document.getElementById("ledgerList");
 const rewardList = document.getElementById("rewardList");
 const redeemMsg = document.getElementById("redeemMsg");
@@ -90,6 +92,21 @@ function renderRewards(rewards) {
   });
 }
 
+function updateTierBar(lifetime) {
+  if (!tierFill || !tierHint) return;
+  const pts = Number(lifetime || 0);
+  if (pts >= 1500) {
+    tierFill.style.width = "100%";
+    tierHint.textContent = "Gold Tier unlocked (1,500+ lifetime pts)";
+  } else if (pts >= 500) {
+    tierFill.style.width = `${Math.min(100, ((pts - 500) / 1000) * 100)}%`;
+    tierHint.textContent = `${pts} / 1,500 pts to Gold`;
+  } else {
+    tierFill.style.width = `${Math.min(100, (pts / 500) * 100)}%`;
+    tierHint.textContent = `${pts} / 500 pts to Silver`;
+  }
+}
+
 async function loadSummary() {
   const contact = custContact.value.trim();
   if (!contact) return;
@@ -97,6 +114,7 @@ async function loadSummary() {
     const st = getDemoState();
     balVal.textContent = st.balance;
     tierVal.textContent = st.lifetime >= 1500 ? "Gold" : st.lifetime >= 500 ? "Silver" : "Bronze";
+    updateTierBar(st.lifetime);
     renderLedger(st.ledger);
     return;
   }
@@ -105,6 +123,7 @@ async function loadSummary() {
   const data = await res.json();
   balVal.textContent = data.points_balance;
   tierVal.textContent = data.tier;
+  updateTierBar(data.lifetime_points);
   renderLedger(data.ledger);
 }
 

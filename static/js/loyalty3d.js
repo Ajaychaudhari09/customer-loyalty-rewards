@@ -72,6 +72,17 @@
     });
 
     const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.querySelectorAll(".card").forEach((c) => c.classList.add("reveal"));
+    if ("IntersectionObserver" in window && !reduceMotion) {
+      const io = new IntersectionObserver(
+        (entries) => entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("in-view"); }),
+        { threshold: 0.08 }
+      );
+      document.querySelectorAll(".card").forEach((c) => io.observe(c));
+    } else {
+      document.querySelectorAll(".card").forEach((c) => c.classList.add("in-view"));
+    }
+
     let t = 0;
     function tick() {
       requestAnimationFrame(tick);
