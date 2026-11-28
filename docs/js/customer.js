@@ -13,6 +13,8 @@ const ledgerList = document.getElementById("ledgerList");
 const rewardList = document.getElementById("rewardList");
 const redeemMsg = document.getElementById("redeemMsg");
 const adminLink = document.getElementById("adminLink");
+const rateForm = document.getElementById("rateForm");
+const rateMsg = document.getElementById("rateMsg");
 
 let hasBackend = true;
 
@@ -197,6 +199,30 @@ claimForm.addEventListener("submit", async (e) => {
 });
 
 lookupBtn.addEventListener("click", loadSummary);
+
+if (rateForm) {
+  rateForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    rateMsg.classList.add("hidden");
+    const contact = custContact.value.trim();
+    const sku = document.getElementById("rateSku").value.trim();
+    const stars = Number(document.getElementById("rateStars").value);
+    const review = document.getElementById("rateReview").value.trim();
+    if (!contact) return showMsg(rateMsg, "Enter your email or phone above first.", true);
+    if (!hasBackend) {
+      return showMsg(rateMsg, `Thanks! Saved ${stars}★ rating for ${sku} (demo mode).`, false);
+    }
+    const res = await fetch("api/rate.php", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contact, product_sku: sku, stars, review }),
+    });
+    const data = await res.json();
+    if (!res.ok) return showMsg(rateMsg, data.detail || "Could not submit rating.", true);
+    showMsg(rateMsg, `Rated ${data.product_sku}: ${data.avg_stars}★ average (${data.rating_count} review(s)).`, false);
+    document.getElementById("rateReview").value = "";
+  });
+}
 
 async function init() {
   const params = new URLSearchParams(window.location.search);

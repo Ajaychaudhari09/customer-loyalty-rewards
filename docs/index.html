@@ -17,6 +17,7 @@
       </a>
       <nav class="site-nav" aria-label="Primary">
         <a class="nav-tab is-active" href="index.html">Claim &amp; Rewards</a>
+        <a class="nav-tab" href="auth.html">Sign In / Sign Up</a>
         <a id="adminLink" class="nav-tab" href="admin.html">Owner Console</a>
       </nav>
     </div>
@@ -105,6 +106,34 @@
       <h2>3. Redeem Rewards</h2>
       <div id="redeemMsg" class="hidden" role="status" style="margin-bottom:0.75rem;"></div>
       <div id="rewardList" class="reward-list"></div>
+    </section>
+
+    <section class="card">
+      <h2>4. Rate Your Factory Product</h2>
+      <form id="rateForm">
+        <div class="grid-2">
+          <div class="field">
+            <label for="rateSku">Product SKU</label>
+            <input id="rateSku" type="text" value="WIDGET-100" required />
+          </div>
+          <div class="field">
+            <label for="rateStars">Rating (1–5 Stars)</label>
+            <select id="rateStars">
+              <option value="5">5 Stars — Excellent</option>
+              <option value="4">4 Stars — Good</option>
+              <option value="3">3 Stars — Average</option>
+              <option value="2">2 Stars — Fair</option>
+              <option value="1">1 Star — Poor</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="rateReview">Short Review (Optional)</label>
+          <input id="rateReview" type="text" maxlength="200" placeholder="How was the product quality?" />
+        </div>
+        <button class="btn" type="submit">Submit Product Rating</button>
+        <div id="rateMsg" class="hidden" role="status"></div>
+      </form>
     </section>
   </main>
 

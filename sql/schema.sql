@@ -80,3 +80,17 @@ INSERT IGNORE INTO rewards (id, title, description, points_cost, is_active, crea
 ('11111111-1111-4111-8111-111111111101', 'Free Bonus Product Box', 'Redeem for any standard factory product box shipped free.', 300, 1, NOW(6)),
 ('11111111-1111-4111-8111-111111111102', '$10 Factory Store Voucher', 'Digital discount code valid on direct factory orders.', 500, 1, NOW(6)),
 ('11111111-1111-4111-8111-111111111103', 'Limited Edition Merch Kit', 'Factory-branded insulated bottle and tote bag.', 1000, 1, NOW(6));
+
+ALTER TABLE customers
+    ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255) NULL;
+
+CREATE TABLE IF NOT EXISTS product_ratings (
+    id CHAR(36) PRIMARY KEY,
+    customer_id CHAR(36) NOT NULL,
+    product_sku VARCHAR(40) NOT NULL,
+    stars TINYINT NOT NULL,
+    review_text VARCHAR(200) NULL,
+    created_at DATETIME(6) NOT NULL,
+    UNIQUE KEY uniq_cust_sku_rating (customer_id, product_sku),
+    CONSTRAINT fk_pr_cust FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
