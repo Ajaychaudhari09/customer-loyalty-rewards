@@ -1,30 +1,25 @@
-# AI Interaction Log (`AI_LOG.md`)
+# AI Interaction Log — BoxMint (Assignment 2: Customer Loyalty Rewards System)
 
-This log records key prompts, architectural decisions, and concrete cases where AI-generated code had security or concurrency flaws, how they were caught, and how they were fixed.
+This log documents key prompts, architectural decisions, and **concrete AI mistakes caught and fixed** across the full build of **BoxMint** (from initial planning through Three.js 3D Factory Box, Core PHP 8+ & MySQL 8+ migration, and GitHub Pages verification).
 
 ---
 
-## 1. Phase 1 — Requirement Gap Analysis (Proof of Purchase)
-- **Prompt Summary:** *"Analyze how a factory selling physical products in boxes can prove purchase without retailer POS integration, and document all assumptions in ASSUMPTIONS.md."*
-- **Decision:** Chose single-use inside-the-box `BOX-XXXX-XXXX` codes (40-bit unambiguous Base32) rather than external UPC/EAN barcodes, which can be scanned in stores without buying.
+## Key Prompts & Interactions
 
-## 2. Phase 2 — Security Mistake #1: Plaintext Box Codes Stored in Database
-- **What the AI Initially Suggested:** Storing generated box codes directly in a `code TEXT UNIQUE` column in SQLite.
-- **How I Noticed It Was Wrong:** Anyone with read access to a database backup (or SQLite file) could harvest all unredeemed box codes and claim every reward.
-- **How I Fixed It:** Stored only `HMAC-SHA256(canonical_code, CODE_HMAC_PEPPER)` in `claim_codes.code_hash`, keeping only the last 4 characters (`code_hint`) for support lookup. Verified in `test_02_batch_codes_stored_as_hmac_not_plaintext`.
+1. **Prompt 1 — Plan Before Coding & Security First:** Instructed the AI not to code immediately—first plan the decoupled static frontend + secured backend architecture, proof-of-purchase (`BOX-XXXX-XXXX`), and 5-milestone commit strategy (`ASSUMPTIONS.md`, `ARCHITECTURE.md`, `.env.example`).
+2. **Prompt 2 — UI/UX Overhaul & Three.js Loyalty Stage:** Directed the AI to unify the interface under Midnight Black & Electric Blue (`#07090E`, `#0F1420`, `#2563EB`, `#38BDF8`) with pill CTAs, tier progress bar (`Bronze -> Silver -> Gold`), and an interactive Three.js Factory Box + Home Delivery diorama (`assets/js/loyalty3d.js`).
+3. **Prompt 3 — Core PHP 8+ & MySQL 8+ Migration + Public GitHub Pages:** Directed the AI to migrate the backend to zero-framework Core PHP 8+ + MySQL InnoDB (`sql/schema.sql`, `config/db.php`, `api/*.php`) and provide a standalone `/docs` static demo for public GitHub Pages without login.
+4. **Prompt 4 — Unified Name+Password Login & First-Time Sign-Up Gate:** Required unauthenticated customers to be prompted to Sign In with Name & Password (revisiting) or Sign Up (first-time).
+5. **Prompt 5 — Scroll Smoothness & Pure-JS `/docs` Verification:** Directed the AI to remove `about.html`, remove glitchy scroll-hijacking, and ensure `/docs` runs 100% in JavaScript with zero PHP calls.
 
-## 3. Phase 2 — Concurrency Mistake #2: Read-Then-Write Race on Code Claim & Reward Redemption
-- **What the AI Initially Suggested:** Running `SELECT status FROM claim_codes` followed by a separate `UPDATE claim_codes SET status='redeemed'` (and similarly checking `points_balance >= cost` in Python before deducting).
-- **How I Noticed It Was Wrong:** Under concurrent requests (two tabs or scripts hitting `/api/claim` or `/api/redeem` simultaneously), both requests pass the `SELECT` check before either writes, allowing double-claiming a box code or driving a customer's `points_balance` negative.
-- **How I Fixed It:** Wrapped claims and redemptions in `BEGIN IMMEDIATE` transactions using atomic conditional updates (`WHERE id = ? AND status = 'unused'` and `WHERE id = ? AND points_balance >= ?`) and checking `cursor.rowcount == 1`. Verified with `test_04_concurrent_double_claim_race_prevented` and `test_05_concurrent_double_redeem_never_negative`.
+---
 
-## 4. Phase 3 — Immutable Ledger & Anti-Fraud Monitoring
-- **Prompt Summary:** *"Add an append-only point_ledger table and track repeated invalid/duplicate claim attempts in fraud_alerts for the factory owner."*
-- **Outcome:** Every earn, redeem, and rejection-refund appends an immutable row in `point_ledger`, and `FailedAttemptTracker` logs `fraud_alerts` after 5 failed attempts.
+## AI Mistakes Caught & Fixed
 
-## 5. Phase 4 — Customer & Factory Owner Portals + GitHub Pages Fallback
-- **Prompt Summary:** *"Build a clean customer claim portal (`/`) and protected factory owner console (`/admin`) with CSV batch export and a static `/docs` GitHub Pages demo."*
-- **Outcome:** Created `static/index.html`, `static/admin.html`, and `docs/` static preview.
-
-## 6. Phase 5 — Automated Security & Concurrency Verification
-- **Outcome:** Built `tests/test_app.py` (7/7 passing) covering admin auth, HMAC code hashing, concurrent claim/redeem race prevention, rate limiting, fraud alerts, batch revocation, and redemption refunds.
+| # | AI Mistake | How We Noticed | How It Was Fixed |
+|---|---|---|---|
+| 1 | **Race Condition on Claim & Redeem** | Concurrency analysis showed separate `SELECT` then `UPDATE` allowed double-claiming a box code or negative `points_balance`. | Wrapped in MySQL InnoDB transactions with `SELECT ... FOR UPDATE` and atomic `UPDATE ... WHERE status = 'unused'` / `WHERE points_balance >= ?`. |
+| 2 | **Unauthenticated Wallet Endpoints** | Code audit showed `claim.php`, `redeem.php`, `rate.php`, and `customer.php` trusted raw `contact` strings instead of `$_SESSION['boxmint_customer_id']`. | Added `currentCustomer($pdo)` in `api/bootstrap.php` and enforced `401` when no authenticated session exists. |
+| 3 | **MySQL 8.0 Incompatible `ALTER TABLE` & Broken `/admin` Link** | `sql/schema.sql` used MariaDB-only `ADD COLUMN IF NOT EXISTS`, and `index.html` linked to `/admin` (404 on GitHub Pages). | Placed `password_hash` and `display_name UNIQUE` in `CREATE TABLE customers` and fixed links to `admin.html`. |
+| 4 | **GitHub Pages `docs/js/admin.js` Calling `.php`** | Static audit of `/docs` revealed `docs/js/admin.js` still fetched `api/admin.php` and `docs/auth.html` used old `localStorage` keys. | Rewrote `docs/auth.html` and `docs/js/admin.js` in 100% pure JS using `bm_demo_store` in `localStorage`. |
+| 5 | **Glitchy Scroll & Inline Script Syntax Error** | Lenis/ScrollTrigger + `window.scrollY` rotation caused scroll jitter, and regex cleanup left a stray comma in `index.html`. | Restored smooth native scrolling, removed `scrollY` jitter, and fixed the inline `<script>` in `index.html` and `docs/index.html`. |
