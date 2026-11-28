@@ -23,35 +23,35 @@
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0f172a);
+    scene.background = new THREE.Color(0x05070b);
     const camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 30);
     camera.position.set(2.4, 1.8, 3.6);
     camera.lookAt(0, 0.45, 0);
 
-    scene.add(new THREE.HemisphereLight(0xf8faf9, 0x0f172a, 0.9));
+    scene.add(new THREE.HemisphereLight(0xf8fafc, 0x07090e, 0.85));
     const spot = new THREE.SpotLight(0xffffff, 26, 14, Math.PI / 3, 0.5, 1.4);
     spot.position.set(2.5, 4.5, 3.0);
     spot.castShadow = true;
     scene.add(spot);
 
-    const emeraldLight = new THREE.PointLight(0x059669, 3.2, 6);
-    emeraldLight.position.set(-1.6, 1.5, 1.6);
-    scene.add(emeraldLight);
+    const blueLight = new THREE.PointLight(0x2563eb, 4.0, 6);
+    blueLight.position.set(-1.6, 1.5, 1.6);
+    scene.add(blueLight);
 
     // Pedestal floor
     const ped = new THREE.Mesh(
       new THREE.CylinderGeometry(2.1, 2.2, 0.14, 48),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 })
+      new THREE.MeshStandardMaterial({ color: 0x0f1420, roughness: 0.7 })
     );
     ped.position.y = -0.07;
     ped.receiveShadow = true;
     scene.add(ped);
 
-    // Hero Factory Product Box with Emerald Mint Seal & Floating Loyalty Ring
+    // Hero Factory Product Box with Electric Blue Seal & Floating Loyalty Ring
     const boxGroup = new THREE.Group();
     const boxBody = new THREE.Mesh(
       new THREE.BoxGeometry(1.35, 1.05, 1.35),
-      new THREE.MeshStandardMaterial({ color: 0xf8faf9, roughness: 0.45 })
+      new THREE.MeshStandardMaterial({ color: 0x161d2f, roughness: 0.4, metalness: 0.3 })
     );
     boxBody.position.y = 0.55;
     boxBody.castShadow = true;
@@ -59,14 +59,14 @@
 
     const band1 = new THREE.Mesh(
       new THREE.BoxGeometry(1.38, 0.16, 1.38),
-      new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.3, metalness: 0.2 })
+      new THREE.MeshStandardMaterial({ color: 0x2563eb, emissive: 0x1d4ed8, emissiveIntensity: 0.35, roughness: 0.28, metalness: 0.3 })
     );
     band1.position.y = 0.72;
     boxGroup.add(band1);
 
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(1.15, 0.045, 16, 48),
-      new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.5, roughness: 0.25 })
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x2563eb, emissiveIntensity: 0.65, roughness: 0.2 })
     );
     ring.rotation.x = Math.PI / 2.4;
     ring.position.y = 0.65;
